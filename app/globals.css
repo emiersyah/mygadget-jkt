@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: #f6f6f6;
+  color: #111827;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card {
+  @apply bg-white border border-gray-200 rounded-[30px] p-7;
+}
+
+.input {
+  @apply w-full rounded-[18px] border border-gray-300 bg-white px-4 py-4 text-sm font-bold outline-none focus:border-gray-900;
+}
+
+.label {
+  @apply mb-2 block text-sm font-black;
+}
+
+.btn-primary {
+  @apply rounded-[18px] bg-black px-5 py-4 text-sm font-black text-white hover:bg-gray-800;
+}
+
+.btn-secondary {
+  @apply rounded-[18px] bg-gray-100 px-5 py-4 text-sm font-black text-gray-900 hover:bg-gray-200;
+}
+
+.btn-danger {
+  @apply rounded-[18px] bg-red-100 px-5 py-4 text-sm font-black text-red-800 hover:bg-red-200;
+}
+
+.status {
+  @apply inline-flex rounded-full px-3 py-2 text-xs font-black;
+}
+
+.status-green {
+  @apply bg-green-100 text-green-800;
+}
+
+.status-yellow {
+  @apply bg-yellow-100 text-yellow-800;
+}
+
+.status-blue {
+  @apply bg-blue-100 text-blue-800;
+}
+
+.status-red {
+  @apply bg-red-100 text-red-800;
+}
+
+.table-wrap {
+  @apply overflow-x-auto;
+}
+
+table {
+  @apply w-full border-collapse;
+  min-width: 860px;
+}
+
+th {
+  @apply border-b border-gray-200 bg-gray-50 p-4 text-left text-xs font-black text-gray-500;
+}
+
+td {
+  @apply border-b border-gray-200 p-4 text-sm font-extrabold align-middle;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .print-card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+}
