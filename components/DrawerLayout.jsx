@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { getWebsiteSettings } from "@/lib/websiteSettings";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { supabase } from "@/lib/supabaseClient";
 
 const adminMenu = [
   ["Dashboard", "/admin"],
@@ -22,7 +22,6 @@ const adminMenu = [
   ["Laporan", "/admin/reports"],
   ["Pengaturan Website", "/admin/website"],
   ["Log Aktivitas", "/admin/activity-logs"],
-  ["Logout", "/login"],
 ];
 
 const employeeMenu = [
@@ -30,20 +29,39 @@ const employeeMenu = [
   ["Unit Masuk", "/employee/units/incoming"],
   ["Detail Unit", "/employee/units/details"],
   ["Riwayat Servis", "/employee/service-history"],
-  ["Logout", "/login"],
 ];
 
-export default function DrawerLayout({ type = "admin", active, children }) {
-  const [open, setOpen] = useState(false);
-  const [settings, setSettings] = useState(null);
-
+export default function DrawerLayout({ children, active = "", type = "admin" }) {
+  const pathname = usePathname();
   const menu = type === "employee" ? employeeMenu : adminMenu;
-  const storeName = settings?.store_name || "mygadget.jkt";
-  const panelName = type === "employee" ? "Employee Panel" : "Admin Panel";
+
+  const [settings, setSettings] = useState({
+    store_name: "mygadget.jkt",
+    logo_url: "",
+    banner_url: "",
+  });
 
   async function loadSettings() {
-    const data = await getWebsiteSettings();
-    setSettings(data);
+    const { data, error } = await supabase
+      .from("website_settings")
+      .select("*")
+      .order("updated_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Gagal load website settings:", error);
+      return;
+    }
+
+    if (data) {
+      setSettings({
+        store_name: data.store_name || "mygadget.jkt",
+        logo_url: data.logo_url || "",
+        banner_url: data.banner_url || "",
+      });
+    }
   }
 
   useEffect(() => {
@@ -51,114 +69,119 @@ export default function DrawerLayout({ type = "admin", active, children }) {
   }, []);
 
   return (
-    <>
-      <header className="sticky top-0 z-40 flex h-[72px] items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
-            className="btn-primary no-print"
-            onClick={() => setOpen(true)}
-          >
-            <span className="inline-flex items-center gap-2">
-              <Menu size={18} /> Menu
-            </span>
-          </button>
-
-          <Link href={type === "employee" ? "/employee" : "/admin"} className="flex min-w-0 items-center gap-3">
-            {settings?.logo_url ? (
-              <img
-                src={settings.logo_url}
-                alt={storeName}
-                className="h-11 w-11 shrink-0 rounded-2xl object-cover"
-              />
-            ) : (
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black font-black text-white">
-                MG
+    <div className="min-h-screen bg-gray-100">
+      <aside className="fixed left-0 top-0 z-40 hidden h-screen w-[280px] border-r border-gray-200 bg-white lg:block">
+        <div className="flex h-full flex-col">
+          <div className="border-b border-gray-200 p-6">
+            <Link href={type === "employee" ? "/employee" : "/admin"} className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-black text-white">
+                {settings.logo_url ? (
+                  <img
+                    src={settings.logo_url}
+                    alt={settings.store_name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="text-lg font-black">MG</span>
+                )}
               </div>
-            )}
 
-            <div className="min-w-0">
-              <strong className="block truncate font-black text-gray-900">
-                {storeName}
-              </strong>
-
-              <p className="mt-1 hidden text-xs font-extrabold text-gray-400 sm:block">
-                {panelName}
-              </p>
-            </div>
-          </Link>
-        </div>
-
-        <strong className="shrink-0 text-sm font-black text-gray-500">
-          {panelName}
-        </strong>
-      </header>
-
-      {open && (
-        <div
-          className="fixed inset-0 z-50 bg-black/45 no-print"
-          onClick={() => setOpen(false)}
-        />
-      )}
-
-      <aside
-        className={`fixed left-0 top-0 z-[60] h-screen w-[320px] max-w-[86vw] overflow-y-auto border-r border-gray-200 bg-white p-6 transition-transform no-print ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <div className="mb-7 flex items-start justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            {settings?.logo_url ? (
-              <img
-                src={settings.logo_url}
-                alt={storeName}
-                className="h-12 w-12 shrink-0 rounded-2xl object-cover"
-              />
-            ) : (
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-black text-sm font-black text-white">
-                MG
+              <div className="min-w-0">
+                <h1 className="truncate text-lg font-black text-gray-900">
+                  {settings.store_name}
+                </h1>
+                <p className="text-xs font-bold uppercase tracking-wide text-gray-400">
+                  {type === "employee" ? "Employee Panel" : "Admin Panel"}
+                </p>
               </div>
-            )}
-
-            <div className="min-w-0">
-              <h2 className="truncate text-xl font-black">{storeName}</h2>
-
-              <p className="mt-1 text-xs font-extrabold text-gray-500">
-                {panelName}
-              </p>
-            </div>
+            </Link>
           </div>
 
-          <button
-            type="button"
-            className="btn-secondary !px-3 !py-2"
-            onClick={() => setOpen(false)}
-          >
-            <X size={20} />
-          </button>
-        </div>
+          {settings.banner_url && (
+            <div className="px-5 pt-5">
+              <div className="h-24 overflow-hidden rounded-[24px] bg-gray-100">
+                <img
+                  src={settings.banner_url}
+                  alt="Banner toko"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          )}
 
-        <nav className="grid gap-2">
-          {menu.map(([label, href]) => (
+          <nav className="flex-1 overflow-y-auto p-4">
+            <div className="grid gap-2">
+              {menu.map(([label, href]) => {
+                const isActive = active === label || pathname === href;
+
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`rounded-2xl px-4 py-3 text-sm font-black transition ${
+                      isActive
+                        ? "bg-black text-white"
+                        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="border-t border-gray-200 p-4">
             <Link
-              key={href}
-              href={href}
-              onClick={() => setOpen(false)}
-              className={`rounded-2xl px-4 py-3 text-sm font-black ${
-                active === label
-                  ? "bg-black text-white"
-                  : "text-gray-700 hover:bg-gray-100"
-              }`}
+              href="/login"
+              className="block rounded-2xl bg-gray-100 px-4 py-3 text-center text-sm font-black text-gray-700 hover:bg-gray-200"
             >
-              {label}
+              Logout
             </Link>
-          ))}
-        </nav>
+          </div>
+        </div>
       </aside>
 
-      <main className="mx-auto w-full max-w-[1800px] p-4 sm:p-6 lg:p-9">
-        {children}
-      </main>
-    </>
+      <div className="lg:pl-[280px]">
+        <header className="sticky top-0 z-30 border-b border-gray-200 bg-white/90 backdrop-blur">
+          <div className="mx-auto flex max-w-[1800px] items-center justify-between px-4 py-4 sm:px-6 lg:px-8 xl:px-10">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-2xl bg-black text-white lg:hidden">
+                {settings.logo_url ? (
+                  <img
+                    src={settings.logo_url}
+                    alt={settings.store_name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="text-sm font-black">MG</span>
+                )}
+              </div>
+
+              <div>
+                <p className="text-xs font-black uppercase tracking-wide text-gray-400">
+                  {type === "employee" ? "Employee" : "Admin"}
+                </p>
+                <h2 className="text-lg font-black text-gray-900">
+                  {settings.store_name}
+                </h2>
+              </div>
+            </div>
+
+            <Link
+              href="/"
+              target="_blank"
+              className="rounded-2xl bg-black px-4 py-2 text-sm font-black text-white"
+            >
+              Lihat Website
+            </Link>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
+          {children}
+        </main>
+      </div>
+    </div>
   );
 }
